@@ -43,6 +43,8 @@ jobs:
           lipo -archs RuSwitcher.app/Contents/MacOS/RuSwitcher
           codesign -dv RuSwitcher.app 2>&1
           ditto -c -k --keepParent RuSwitcher.app RuSwitcher.zip
+          # MIT требует прикладывать текст лицензии к распространяемым копиям
+          cp ../LICENSE LICENSE
           shasum -a 256 RuSwitcher.app/Contents/MacOS/RuSwitcher RuSwitcher.zip | tee SHA256SUMS
 
       - name: Upload artifact
@@ -52,4 +54,5 @@ jobs:
           path: |
             macos/RuSwitcher.zip
             macos/SHA256SUMS
+            macos/LICENSE
           retention-days: 7

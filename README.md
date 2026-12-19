@@ -21,7 +21,8 @@ gh workflow run build.yml -R markpolyak/ruswitcher-build -f commit=<SHA>
 gh run download <run-id> -R markpolyak/ruswitcher-build
 ```
 
-The `RuSwitcher-<SHA>` artifact contains `RuSwitcher.zip` and `SHA256SUMS`. The same checksums are
+The `RuSwitcher-<SHA>` artifact contains `RuSwitcher.zip`, `SHA256SUMS` and upstream `LICENSE` (MIT; required
+with redistributed copies). The same checksums are
 printed in the `Inspect and package` step log; compare them after downloading. Artifacts are kept for 7 days.
 Before building a new version, review the changes with `git diff <old SHA> <new SHA>` in an upstream clone.
 
@@ -78,7 +79,8 @@ gh workflow run build.yml -R markpolyak/ruswitcher-build -f commit=<SHA>
 gh run download <run-id> -R markpolyak/ruswitcher-build
 ```
 
-Артефакт `RuSwitcher-<SHA>` содержит `RuSwitcher.zip` и `SHA256SUMS`; те же суммы печатаются
+Артефакт `RuSwitcher-<SHA>` содержит `RuSwitcher.zip`, `SHA256SUMS` и `LICENSE` апстрима (MIT требует
+прикладывать его к распространяемым копиям); суммы печатаются
 в логе шага `Inspect and package` — их стоит сверить после скачивания. Артефакт хранится 7 дней.
 
 Перед сборкой новой версии полезно посмотреть изменения: `git diff <старый SHA> <новый SHA>`
