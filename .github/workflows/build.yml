@@ -1,0 +1,55 @@
+# Сборка RuSwitcher из исходников апстрима (rashn/RuSwitcher) на чистом macOS-раннере.
+# Код берётся по зафиксированному коммиту релиза, сборка — авторским build_app.sh,
+# подпись — ad-hoc (без сертификата автора).
+name: build-ruswitcher
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Коммит rashn/RuSwitcher (полный SHA)"
+        default: "fb828dc23feb37c3ac522e384dba934ab230ff3b"   # v3.6.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout upstream at pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rashn/RuSwitcher
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Verify commit
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.commit }}"
+          git log -1 --format='%H %ad %an %s'
+          swift --version
+
+      - name: Build (author's script, ad-hoc signature)
+        env:
+          RS_SIGN_ID: "-"
+        run: bash macos/build_app.sh
+
+      - name: Inspect and package
+        run: |
+          cd macos
+          lipo -archs RuSwitcher.app/Contents/MacOS/RuSwitcher
+          codesign -dv RuSwitcher.app 2>&1
+          ditto -c -k --keepParent RuSwitcher.app RuSwitcher.zip
+          shasum -a 256 RuSwitcher.app/Contents/MacOS/RuSwitcher RuSwitcher.zip | tee SHA256SUMS
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RuSwitcher-${{ inputs.commit }}
+          path: |
+            macos/RuSwitcher.zip
+            macos/SHA256SUMS
+          retention-days: 7
