@@ -1,6 +1,72 @@
 # ruswitcher-build
 
-Reproducible CI build of [RuSwitcher](https://github.com/rashn/RuSwitcher) from upstream source
-at a pinned commit, using the author's `macos/build_app.sh` with an ad-hoc signature.
+Сборка [RuSwitcher](https://github.com/rashn/RuSwitcher) из исходников апстрима в GitHub Actions на чистом
+macOS-раннере, по зафиксированному коммиту. Используется авторский скрипт `macos/build_app.sh`,
+подпись — ad-hoc (без сертификата автора).
 
-Run: Actions → `build-ruswitcher` → Run workflow (input: full upstream commit SHA).
+Зачем: RuSwitcher видит весь ввод с клавиатуры, поэтому вместо готового релиза, собранного на машине
+автора, используется сборка из проверенного исходного кода с открытым логом.
+
+## Запуск
+
+Actions → `build-ruswitcher` → Run workflow, на входе — полный SHA коммита `rashn/RuSwitcher`
+(по умолчанию `fb828dc23feb37c3ac522e384dba934ab230ff3b` = v3.6.0). Или из терминала:
+
+```bash
+gh workflow run build.yml -R markpolyak/ruswitcher-build -f commit=<SHA>
+gh run download <run-id> -R markpolyak/ruswitcher-build
+```
+
+Артефакт `RuSwitcher-<SHA>` содержит `RuSwitcher.zip` и `SHA256SUMS`; те же суммы печатаются
+в логе шага `Inspect and package` — их стоит сверить после скачивания. Артефакт хранится 7 дней.
+
+Перед сборкой новой версии полезно посмотреть изменения: `git diff <старый SHA> <новый SHA>`
+в клоне апстрима.
+
+## Почему версии указаны хешами, а не тегами
+
+В workflow все внешние зависимости зафиксированы по SHA коммита:
+
+```yaml
+uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+```
+
+После `@` указывается версия Action. Варианты:
+
+| Запись | Что означает | Может измениться |
+|---|---|---|
+| `@v7` | плавающий тег на последний v7.x | да, автор двигает его при каждом релизе |
+| `@v7.0.1` | тег конкретного релиза | да — тег в git можно перевесить на другой коммит |
+| `@3d3c42e…` | конкретный коммит | **нет** — хеш однозначно определяет содержимое |
+
+Теги в git изменяемы. Если аккаунт автора Action скомпрометирован, тег можно перевесить на
+вредоносный коммит, и все, кто ссылается на тег, выполнят чужой код при следующем запуске.
+Именно так случилось в марте 2025 года с `tj-actions/changed-files`: теги перевесили на код,
+выгружавший секреты из CI. Ссылка по хешу от этого защищает. Комментарий `# v7.0.1` — подсказка
+для человека, какому релизу соответствует хеш.
+
+Что зафиксировано:
+
+| Зависимость | Хеш | Релиз |
+|---|---|---|
+| `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` | v7.0.1 |
+| `actions/upload-artifact` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | v7.0.2 |
+| `rashn/RuSwitcher` (исходники) | `fb828dc23feb37c3ac522e384dba934ab230ff3b` | v3.6.0 |
+
+Коммит RuSwitcher дополнительно проверяется в шаге `Verify commit` (`git rev-parse HEAD`
+сравнивается с входным SHA).
+
+Проверить соответствие хеша релизу:
+
+```bash
+gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
+```
+
+Минус подхода — обновления не приходят сами: чтобы перейти на новую версию Action,
+нужно вручную заменить хеш (и сверить его тем же способом).
+
+## Подпись и разрешения macOS
+
+Сборка подписана ad-hoc, поэтому после каждой новой сборки macOS заново запросит
+разрешения Accessibility и Input Monitoring. Встроенную проверку обновлений в RuSwitcher
+стоит выключить — иначе она предложит заменить эту сборку авторским релизом.
